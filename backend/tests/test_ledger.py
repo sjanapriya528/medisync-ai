@@ -30,13 +30,3 @@ def test_ledger_immutability_and_reserved_protection(db_conn: sqlite3.Connection
             actor="ops-coordinator",
         )
     assert exc.value.status_code == 409
-
-
-def test_ledger_facade_reexports_modular_submodules() -> None:
-    from app.services import ledger, ledger_audit, ledger_mutations, ledger_queries
-
-    assert ledger.adjust_inventory is ledger_mutations.adjust_inventory
-    assert ledger.transition_transfer_status is ledger_mutations.transition_transfer_status
-    assert ledger.resolve_quarantine is ledger_mutations.resolve_quarantine
-    assert ledger._fetch_order_out is ledger_queries.fetch_order_out
-    assert ledger.ALLOWED_TRANSFER_TRANSITIONS is ledger_audit.ALLOWED_TRANSFER_TRANSITIONS

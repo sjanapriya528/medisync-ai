@@ -144,12 +144,12 @@ class RedistributionListResponse(BaseModel):
 
 
 class ManualRedistributionRequest(BaseModel):
-    source_facility_id: str = Field(min_length=1, max_length=64)
-    target_facility_id: str = Field(min_length=1, max_length=64)
-    medicine_id: str = Field(min_length=1, max_length=64)
-    source_batch_id: str = Field(min_length=1, max_length=64)
-    quantity: int = Field(gt=0, le=1_000_000)
-    donor_min_protected_qty: int = Field(ge=0, le=1_000_000)
+    source_facility_id: str = Field(min_length=1)
+    target_facility_id: str = Field(min_length=1)
+    medicine_id: str = Field(min_length=1)
+    source_batch_id: str = Field(min_length=1)
+    quantity: int = Field(gt=0)
+    donor_min_protected_qty: int = Field(ge=0)
     override_reason: str = Field(min_length=5, max_length=500)
     excess_evidence_note: str = Field(min_length=5, max_length=500)
 
@@ -228,7 +228,7 @@ class ProcurementStatusRequest(BaseModel):
 
 
 class CreateProcurementOrderRequest(BaseModel):
-    facility_id: str = Field(min_length=1, max_length=64)
-    medicine_id: str = Field(min_length=1, max_length=64)
-    recommended_qty: int = Field(gt=0, le=1_000_000)
+    facility_id: str = Field(min_length=1)
+    medicine_id: str = Field(min_length=1)
+    recommended_qty: int = Field(gt=0)
     urgency: Literal["critical", "high", "normal"] = "high"

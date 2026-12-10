@@ -15,8 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Create non-root user
-RUN useradd --create-home --shell /bin/bash appuser && \
-    mkdir -p /app/data /app/backend
+RUN useradd --create-home --shell /bin/bash appuser
 
 COPY backend/pyproject.toml ./backend/
 RUN pip install --no-cache-dir --upgrade pip && \
@@ -25,7 +24,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY backend/app ./backend/app
 COPY --from=frontend-builder /build/dist ./backend/app/static
 
-RUN chown -R appuser:appuser /app /app/data /app/backend
+RUN chown -R appuser:appuser /app
 USER appuser
 
 WORKDIR /app/backend

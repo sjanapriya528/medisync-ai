@@ -35,11 +35,11 @@ router = APIRouter(prefix="/intelligence", tags=["intelligence"])
 
 
 class CreateAutoOrderRequest(BaseModel):
-    source_facility_id: str = Field(min_length=1, max_length=64)
-    target_facility_id: str = Field(min_length=1, max_length=64)
-    medicine_id: str = Field(min_length=1, max_length=64)
-    source_batch_id: str = Field(min_length=1, max_length=64)
-    quantity: int = Field(gt=0, le=1_000_000)
+    source_facility_id: str = Field(min_length=1)
+    target_facility_id: str = Field(min_length=1)
+    medicine_id: str = Field(min_length=1)
+    source_batch_id: str = Field(min_length=1)
+    quantity: int = Field(gt=0)
 
 
 @router.get("/stockouts", response_model=list[StockoutForecastItem])

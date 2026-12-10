@@ -61,9 +61,9 @@ class InventoryBatchOut(BaseModel):
 
 
 class InventoryAdjustRequest(BaseModel):
-    batch_id: str = Field(min_length=1, max_length=64)
+    batch_id: str = Field(min_length=1)
     movement_type: Literal["receipt", "consumption", "adjustment"]
-    quantity_delta: int = Field(..., ge=-1_000_000, le=1_000_000, description="Positive for receipt/upward adjustment, negative for consumption/downward adjustment")
+    quantity_delta: int = Field(..., description="Positive for receipt/upward adjustment, negative for consumption/downward adjustment")
     reason: str = Field(min_length=3, max_length=500)
 
     @model_validator(mode="after")
