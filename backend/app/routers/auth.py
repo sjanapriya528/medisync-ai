@@ -4,9 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.config import Settings, get_settings
 from app.models.common import DemoCredentialsResponse, WhoAmIResponse
-from app.security.auth import require_operator
+from app.security.auth import enforce_auth_rate_limit, require_operator
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(enforce_auth_rate_limit)])
 
 
 @router.get("/whoami", response_model=WhoAmIResponse)

@@ -65,3 +65,76 @@ def test_intelligence_and_mutation_endpoints(api_client: TestClient) -> None:
     ai_res = api_client.post("/api/v1/ai/executive-brief", json={})
     assert ai_res.status_code == 200
     assert ai_res.json()["source"] == "deterministic_fallback"
+
+
+def test_security_headers_and_pydantic_boundaries(api_client: TestClient) -> None:
+    res = api_client.get("/api/v1/health")
+    assert res.status_code == 200
+    assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["x-frame-options"] == "DENY"
+    assert res.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert res.headers["permissions-policy"] == "geolocation=(), microphone=(), camera=()"
+
+    # Oversized reason (>500 chars) and oversized batch_id (>64 chars) rejected with 422
+    too_long_reason = api_client.post(
+        "/api/v1/inventory/adjust",
+        headers={"X-API-Key": "test-ops-key"},
+        json={"batch_id": "BAT-1001", "movement_type": "receipt", "quantity_delta": 1, "reason": "x" * 501},
+    )
+    assert too_long_reason.status_code == 422
+
+    too_long_id = api_client.post(
+        "/api/v1/inventory/adjust",
+        headers={"X-API-Key": "test-ops-key"},
+        json={"batch_id": "B" * 65, "movement_type": "receipt", "quantity_delta": 1, "reason": "Valid reason"},
+    )
+    assert too_long_id.status_code == 422
+
+    # Valid boundary (exact 500-char reason) succeeds
+    valid_edge = api_client.post(
+        "/api/v1/inventory/adjust",
+        headers={"X-API-Key": "test-ops-key"},
+        json={"batch_id": "BAT-1001", "movement_type": "receipt", "quantity_delta": 1, "reason": "x" * 500},
+    )
+    assert valid_edge.status_code == 200
+
+
+def test_rate_limiting_enforces_429_when_configured_low() -> None:
+    from pathlib import Path
+    import tempfile
+    from app.database import get_connection
+    from app.security.auth import ai_rate_limiter, auth_rate_limiter
+    from app.services.seed_data import seed_database
+
+    auth_rate_limiter.reset()
+    ai_rate_limiter.reset()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        db_path = str(Path(tmpdir) / "ratelimit_test.db")
+        conn = get_connection(db_path)
+        try:
+            seed_database(conn, force_reset=True)
+        finally:
+            conn.close()
+
+        app = create_app()
+        low_limit_settings = Settings(
+            db_path=db_path,
+            persistence_mode="ephemeral_seeded_demo",
+            medisync_api_key="test-ops-key",
+            auth_rate_limit_per_minute=2,
+            ai_rate_limit_per_minute=2,
+        )
+        app.dependency_overrides[get_settings] = lambda: low_limit_settings
+        try:
+            with TestClient(app) as client:
+                assert client.get("/api/v1/auth/demo-credentials").status_code == 200
+                assert client.get("/api/v1/auth/demo-credentials").status_code == 200
+                assert client.get("/api/v1/auth/demo-credentials").status_code == 429
+
+                assert client.post("/api/v1/ai/executive-brief", json={}).status_code == 200
+                assert client.post("/api/v1/ai/executive-brief", json={}).status_code == 200
+                assert client.post("/api/v1/ai/executive-brief", json={}).status_code == 429
+        finally:
+            app.dependency_overrides.clear()
+            auth_rate_limiter.reset()
+            ai_rate_limiter.reset()
