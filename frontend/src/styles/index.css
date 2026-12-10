@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-navy: #20243A;
+  --color-lavender: #A99BD8;
+  --color-lilac: #EAE5F5;
+  --color-ivory: #FAF9F6;
+  --color-slate: #74788A;
+  --color-coral: #E9A39A;
+}
+
+body {
+  background-color: #FAF9F6;
+  color: #20243A;
+}
